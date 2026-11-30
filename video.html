@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Custom Chess Game</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      text-align: center;
+      padding: 20px;
+    }
+
+    #board {
+      display: grid;
+      grid-template-columns: repeat(8, 60px);
+      grid-template-rows: repeat(8, 60px);
+      width: 480px;
+      margin: 0 auto;
+      border: 2px solid #000;
+    }
+
+    .cell {
+      width: 60px;
+      height: 60px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 32px;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .white {
+      background-color: #eee;
+    }
+
+    .black {
+      background-color: #777;
+      color: white;
+    }
+
+    .selected {
+      outline: 3px solid red;
+    }
+
+    #status {
+      margin-top: 20px;
+      font-size: 18px;
+      font-weight: bold;
+    }
+
+    #play-again {
+      margin-top: 15px;
+      padding: 10px 20px;
+      font-size: 16px;
+      display: none;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body bgcolor="blue">
+
+  <h1>Custom Chess Game</h1>
+  <div id="board"></div>
+  <p id="status">White's turn</p>
+  <button id="play-again" onclick="resetGame()">Play Again</button>
+
+  <script>
+    const boardElement = document.getElementById("board");
+    const statusElement = document.getElementById("status");
+    const playAgainBtn = document.getElementById("play-again");
+
+    const initialBoard = [
+      ["♜","♞","♝","♛","♚","♝","♞","♜"],
+      ["♟","♟","♟","♟","♟","♟","♟","♟"],
+      ["","","","","","","",""],
+      ["","","","","","","",""],
+      ["","","","","","","",""],
+      ["","","","","","","",""],
+      ["♙","♙","♙","♙","♙","♙","♙","♙"],
+      ["♖","♘","♗","♕","♔","♗","♘","♖"]
+    ];
+
+    let board = [];
+    let selected = null;
+    let currentPlayer = "white";
+    let gameOver = false;
+
+    function isWhite(piece) {
+      return ["♙","♖","♘","♗","♕","♔"].includes(piece);
+    }
+
+    function isBlack(piece) {
+      return ["♟","♜","♞","♝","♛","♚"].includes(piece);
+    }
+
+    function renderBoard() {
+      boardElement.innerHTML = "";
+      for (let row = 0; row < 8; row++) {
+        for (let col = 0; col < 8; col++) {
+          const cell = document.createElement("div");
+          const isWhiteCell = (row + col) % 2 === 0;
+          cell.className = `cell ${isWhiteCell ? "white" : "black"}`;
+          cell.dataset.row = row;
+          cell.dataset.col = col;
+          cell.textContent = board[row][col];
+
+          if (selected && selected.row == row && selected.col == col) {
+            cell.classList.add("selected");
+          }
+
+          cell.addEventListener("click", onCellClick);
+          boardElement.appendChild(cell);
+        }
+      }
+    }
+
+    function onCellClick(e) {
+      if (gameOver) return;
+
+      const row = parseInt(e.currentTarget.dataset.row);
+      const col = parseInt(e.currentTarget.dataset.col);
+      const piece = board[row][col];
+
+      if (!selected && piece &&
+        ((currentPlayer === "white" && isWhite(piece)) ||
+         (currentPlayer === "black" && isBlack(piece)))
+      ) {
+        selected = { row, col, piece };
+        renderBoard();
+        return;
+      }
+
+      if (selected) {
+        if (selected.row === row && selected.col === col) {
+          selected = null;
+          renderBoard();
+          return;
+        }
+
+        const targetPiece = board[row][col];
+        const isOpponent = targetPiece &&
+          ((currentPlayer === "white" && isBlack(targetPiece)) ||
+           (currentPlayer === "black" && isWhite(targetPiece)));
+
+        if (!targetPiece || isOpponent) {
+          // Check for king capture
+          if (targetPiece === "♚") {
+            endGame("White");
+            return;
+          }
+          if (targetPiece === "♔") {
+            endGame("Black");
+            return;
+          }
+
+          board[row][col] = selected.piece;
+          board[selected.row][selected.col] = "";
+          selected = null;
+          currentPlayer = currentPlayer === "white" ? "black" : "white";
+          statusElement.textContent = `${currentPlayer.charAt(0).toUpperCase() + currentPlayer.slice(1)}'s turn`;
+          renderBoard();
+          return;
+        }
+      }
+    }
+
+    function endGame(winner) {
+      gameOver = true;
+      statusElement.textContent = `${winner} wins by checkmate!`;
+      playAgainBtn.style.display = "inline-block";
+    }
+
+    function resetGame() {
+      board = JSON.parse(JSON.stringify(initialBoard));
+      currentPlayer = "white";
+      gameOver = false;
+      selected = null;
+      statusElement.textContent = "White's turn";
+      playAgainBtn.style.display = "none";
+      renderBoard();
+    }
+
+    // Start game
+    resetGame();
+  </script>
+
+</body>
+</html>
